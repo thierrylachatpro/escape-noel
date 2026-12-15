@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# lutin : le guide de l'escape game de Noël
+CODES=/usr/local/share/lutin/codes
+ETAT="$HOME/.lutin"
+MAX=9
+
+missions=(
+""
+"Les lutins ont laissé une étiquette dans votre dossier ~/atelier.
+Elle est bien là… mais on ne la voit pas."
+"Dans la hotte (~/atelier/hotte), parmi des centaines de lettres,
+retrouvez celle de Lucie. Le code est dedans."
+"Le registre des cadeaux (~/atelier/registre.txt) compte 5000 lignes.
+Le code est écrit sur la ligne du renne-rouge."
+"Combien de lignes du registre parlent de chocolat ?
+Le code est ce nombre."
+"Le coffre des lutins (~/atelier/coffre/secret.txt) refuse de s'ouvrir.
+Pourtant, vous en êtes le propriétaire…"
+"Un message codé est arrivé : ~/atelier/message.txt.
+Les lutins codent leurs messages en base64."
+"Dans ~/atelier/sacs, le sac le plus lourd porte le code dans son nom
+(sans son extension)."
+"La liste du Père Noël est rangée dans /opt/pole-nord,
+un dossier réservé à l'administrateur. Vous avez le droit de l'être."
+"Le journal du Père Noël (~/atelier/journal.log) note tous ses départs.
+Le code est le dernier mot de la dernière ligne qui contient DEPART."
+)
+aides=(
+""
+"Les fichiers dont le nom commence par un point sont cachés : une option de ls les affiche."
+"find cherche un fichier par son nom, dans tous les sous-dossiers."
+"grep affiche les lignes qui contiennent un mot."
+"grep sait compter les lignes trouvées, ou bien wc -l au bout d'un tube."
+"Regardez les droits avec ls -l, puis donnez-vous le droit de lecture avec chmod."
+"La commande base64 sait aussi décoder : cherchez l'option dans base64 --help."
+"ls sait trier les fichiers par taille."
+"sudo, devant ls puis devant cat."
+"grep, un tube, puis tail."
+)
+
+[ -f "$CODES" ] || { echo "Le jeu n'est pas installé : lancez sudo ./install.sh"; exit 1; }
+if [ ! -f "$ETAT" ]; then echo "1 $(date +%s) 0" > "$ETAT"; fi
+read -r niveau debut penalite < "$ETAT"
+
+afficher() {
+  echo
+  echo "  *  ESCAPE GAME DE NOËL  —  mission $niveau / $MAX  *"
+  echo
+  echo "${missions[$niveau]}" | sed 's/^/  /'
+  echo
+  echo "  Code trouvé ? Tapez : lutin CODE      Besoin d'aide ? lutin aide (+2 min)"
+  echo
+}
+
+fin() {
+  total=$(( $(date +%s) - debut + penalite ))
+  printf -v duree "%d min %02d s" $((total/60)) $((total%60))
+  cat <<'ART'
+
+            *
+           /.\
+          /..'\
+          /'.'\
+         /.''.'\
+         /.'.'.\
+        /'.''.'.\
+        ^^^[_]^^^
+ART
+  echo "  BRAVO $(whoami | tr '[:lower:]' '[:upper:]') ! Le Père Noël peut partir."
+  echo "  Temps total : $duree (dont $((penalite/60)) min de pénalité)"
+  echo "  Montrez cet écran au formateur."
+  echo
+}
+
+if [ "$niveau" -gt "$MAX" ]; then fin; exit 0; fi
+
+case "${1:-}" in
+  "") afficher ;;
+  aide)
+    penalite=$((penalite + 120)); echo "$niveau $debut $penalite" > "$ETAT"
+    echo; echo "  Indice : ${aides[$niveau]}"; echo ;;
+  *)
+    essai=$(echo -n "$1" | tr '[:lower:]' '[:upper:]' | sha256sum | cut -d' ' -f1)
+    attendu=$(sed -n "${niveau}p" "$CODES")
+    if [ "$essai" = "$attendu" ]; then
+      niveau=$((niveau + 1)); echo "$niveau $debut $penalite" > "$ETAT"
+      echo; echo "  Bien joué, le code est bon !"
+      if [ "$niveau" -gt "$MAX" ]; then fin; else afficher; fi
+    else
+      echo; echo "  Ce n'est pas le bon code. Les lutins rient sous cape."; echo
+    fi ;;
+esac
