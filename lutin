@@ -2,7 +2,6 @@
 # lutin : le guide de l'escape game de Noël
 CODES=/usr/local/share/lutin/codes
 ETAT="$HOME/.lutin"
-MAX=9
 
 missions=(
 ""
@@ -24,6 +23,18 @@ Les lutins codent leurs messages en base64."
 un dossier réservé à l'administrateur. Vous avez le droit de l'être."
 "Le journal du Père Noël (~/atelier/journal.log) note tous ses départs.
 Le code est le dernier mot de la dernière ligne qui contient DEPART."
+"MODE EXPERT. Dans ~/atelier/expert/entrepot, 400 paquets.
+Un seul appartient au groupe des lutins."
+"La liste des invités du réveillon (~/atelier/expert/invites.txt)
+est pleine de doublons. Un seul invité n'y figure qu'une fois : son prénom est le code."
+"Un colis mystère est arrivé dans ~/atelier/expert/colis.
+Le code est tout au fond. Déballez-le sans rien casser."
+"Le Père Noël a corrigé sa liste : comparez liste-v1.txt et liste-v2.txt
+dans ~/atelier/expert/listes. Le code est dans la seule ligne modifiée."
+"Un service suspect tourne sur le serveur depuis l'installation du mode expert.
+Il a laissé un message dans son journal. Ensuite, arrêtez-le et désactivez-le."
+"Dernière mission : quelque part sous /var/lib/pole-nord, un fichier pèse
+exactement 2026 octets. Le code est sur sa première ligne."
 )
 aides=(
 ""
@@ -36,11 +47,19 @@ aides=(
 "ls sait trier les fichiers par taille."
 "sudo, devant ls puis devant cat."
 "grep, un tube, puis tail."
+"find sait chercher par groupe propriétaire. Regardez l'option -group."
+"Triez la liste avec sort, puis uniq a une option qui ne garde que les lignes uniques."
+"tar -xzf extrait une archive .tar.gz. Combien de couches ?"
+"La commande diff compare deux fichiers ligne à ligne."
+"systemctl list-units --type=service, puis systemctl status ou journalctl -u."
+"sudo find, avec l'option -size. Pour des octets, le suffixe est c."
 )
 
 [ -f "$CODES" ] || { echo "Le jeu n'est pas installé : lancez sudo ./install.sh"; exit 1; }
 if [ ! -f "$ETAT" ]; then echo "1 $(date +%s) 0" > "$ETAT"; fi
 read -r niveau debut penalite < "$ETAT"
+MAX=$(wc -l < "$CODES")
+duree() { local t=$(( $(date +%s) - debut + penalite )); printf "%d min %02d s" $((t/60)) $((t%60)); }
 
 afficher() {
   echo
@@ -53,8 +72,6 @@ afficher() {
 }
 
 fin() {
-  total=$(( $(date +%s) - debut + penalite ))
-  printf -v duree "%d min %02d s" $((total/60)) $((total%60))
   cat <<'ART'
 
             *
@@ -67,7 +84,7 @@ fin() {
         ^^^[_]^^^
 ART
   echo "  BRAVO $(whoami | tr '[:lower:]' '[:upper:]') ! Le Père Noël peut partir."
-  echo "  Temps total : $duree (dont $((penalite/60)) min de pénalité)"
+  echo "  Temps total : $(duree) (dont $((penalite/60)) min de pénalité)"
   echo "  Montrez cet écran au formateur."
   echo
 }
@@ -85,6 +102,9 @@ case "${1:-}" in
     if [ "$essai" = "$attendu" ]; then
       niveau=$((niveau + 1)); echo "$niveau $debut $penalite" > "$ETAT"
       echo; echo "  Bien joué, le code est bon !"
+      if [ "$niveau" -eq 10 ] && [ "$MAX" -gt 9 ]; then
+        echo; echo "  Les 9 missions sont réussies en $(duree). Place au MODE EXPERT !"
+      fi
       if [ "$niveau" -gt "$MAX" ]; then fin; else afficher; fi
     else
       echo; echo "  Ce n'est pas le bon code. Les lutins rient sous cape."; echo

@@ -1,13 +1,25 @@
 # Escape game de Noël
 
-Les lutins ont caché sur votre serveur les codes dont le Père Noël a besoin pour partir. Retrouvez les 9 codes le plus vite possible, uniquement avec le terminal.
+Les lutins ont caché sur votre serveur les codes dont le Père Noël a besoin pour partir. Retrouvez les 15 codes le plus vite possible, uniquement avec le terminal : 9 missions, puis 6 missions en mode expert.
 
 ## Installation
 
 ```
-git clone <adresse du dépôt>
+git clone https://github.com/thierrylachatpro/escape-noel.git
 cd escape-noel
 sudo ./install.sh
+cd ~ && rm -rf escape-noel
+lutin
+```
+
+## Vous avez déjà fini les 9 premières missions ?
+
+Ajoutez le mode expert sans perdre votre partie ni votre chrono :
+
+```
+git clone https://github.com/thierrylachatpro/escape-noel.git
+cd escape-noel
+sudo bash expert.sh
 cd ~ && rm -rf escape-noel
 lutin
 ```

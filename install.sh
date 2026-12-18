@@ -70,6 +70,7 @@ mkdir -p /usr/local/share/lutin
 } > /usr/local/share/lutin/codes
 chmod 644 /usr/local/share/lutin/codes
 install -m 755 "$(dirname "$0")/lutin" /usr/local/bin/lutin
+bash "$(dirname "$0")/expert.sh" >/dev/null   # missions 10 à 15
 echo
 echo "  L'atelier des lutins est prêt."
 echo "  1. Supprimez le dossier du jeu : cd ~ && rm -rf escape-noel"
